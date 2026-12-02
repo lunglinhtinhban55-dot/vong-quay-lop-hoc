@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vòng Quay Trả Bài May Mắn - Lớp Học 22 Thành Viên</title>
+<style>
+  :root {
+    --bg: #fff5f8;
+    --card: #ffffff;
+    --primary: #ff6b9d;
+    --primary-hover: #f05288;
+    --secondary: #7c69ef;
+    --text: #3d3447;
+    --muted: #8a7f96;
+    --border: #f2dce4;
+    --danger: #ff5964;
+    --success: #38c172;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body {
+    background: linear-gradient(135deg, #fff0f5 0%, #f0f4ff 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-size: 2rem;
+    color: var(--primary);
+    text-shadow: 2px 2px 0px #ffe0eb;
+    margin-bottom: 6px;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .status-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #e6fffa;
+    color: #2c7a7b;
+    border: 1px solid #b2f5ea;
+  }
+  .status-badge.locked {
+    background: #fff5f5;
+    color: #c53030;
+    border-color: #feb2b2;
+  }
+  .container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    max-width: 1120px;
+    width: 100%;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .wheel-panel {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(255, 107, 157, 0.12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 1 460px;
+    max-width: 540px;
+    border: 2px solid var(--border);
+  }
+  .wheel-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 1 / 1;
+    margin: 10px auto 20px;
+  }
+  canvas#wheel {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  }
+  .pointer {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 18px solid transparent;
+    border-right: 18px solid transparent;
+    border-top: 34px solid #ff3b6b;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.2));
+    z-index: 10;
+  }
+  .center-dot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px;
+    height: 44px;
+    background: #ffffff;
+    border: 5px solid var(--primary);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  button {
+    border: none;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+  .btn-spin {
+    background: linear-gradient(135deg, #ff6b9d, #ff8e53);
+    color: white;
+    font-size: 1.15rem;
+    padding: 14px 32px;
+    box-shadow: 0 6px 15px rgba(255, 107, 157, 0.35);
+  }
+  .btn-spin:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255, 107, 157, 0.45);
+  }
+  .btn-end {
+    background: #edf2f7;
+    color: #4a5568;
+    border: 1px solid #cbd5e0;
+  }
+  .btn-end:hover:not(:disabled) {
+    background: #fed7d7;
+    color: #c53030;
+    border-color: #feb2b2;
+  }
+  .list-panel {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(124, 105, 239, 0.1);
+    flex: 1 1 380px;
+    max-width: 480px;
+    border: 2px solid var(--border);
+  }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .panel-header h2 {
+    font-size: 1.2rem;
+    color: var(--secondary);
+  }
+  .counter {
+    background: #f0edff;
+    color: var(--secondary);
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .lock-notice {
+    background: #fff8e6;
+    border: 1px solid #fbd38d;
+    color: #975a16;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+  .student-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    max-height: 430px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .student-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #faf8fc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    transition: 0.2s;
+  }
+  .student-item.called {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    opacity: 0.65;
+  }
+  .student-item.called input {
+    text-decoration: line-through;
+    color: #64748b;
+  }
+  .student-num {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 22px;
+  }
+  .student-item input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    font-size: 0.9rem;
+    color: var(--text);
+    font-weight: 600;
+    outline: none;
+  }
+  .student-item input:disabled {
+    cursor: not-allowed;
+  }
+  .called-tag {
+    font-size: 0.72rem;
+    background: #cbd5e1;
+    color: #334155;
+    padding: 2px 6px;
+    border-radius: 6px;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(35, 25, 45, 0.55);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 24px;
+    padding: 28px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-emoji { font-size: 3.5rem; margin-bottom: 10px; }
+  .modal h3 { font-size: 1.4rem; color: var(--primary); margin-bottom: 8px; }
+  .winner-name {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--secondary);
+    background: #f4f1ff;
+    padding: 12px 18px;
+    border-radius: 16px;
+    margin: 14px 0;
+    border: 2px dashed #c4b5fd;
+  }
+  .modal p { color: var(--muted); font-size: 0.92rem; margin-bottom: 18px; line-height: 1.4; }
+  .modal input[type="password"] {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    font-size: 1.1rem;
+    text-align: center;
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+    outline: none;
+  }
+  .modal input[type="password"]:focus { border-color: var(--primary); }
+  .error-text { color: var(--danger); font-size: 0.85rem; margin-bottom: 12px; min-height: 18px; font-weight: 600; }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-cancel { background: #edf2f7; color: #4a5568; }
+  #confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+  }
+  @media (max-width: 520px) {
+    .student-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<header>
+  <h1>🎡 Vòng Quay Trả Bài May Mắn</h1>
+  <p>Lớp học vui vẻ • 22 thành viên</p>
+  <div id="statusBadge" class="status-badge">🔓 Chưa bắt đầu — Có thể chỉnh sửa tên</div>
+</header>
+
+<div class="container">
+  <div class="wheel-panel">
+    <div class="wheel-wrapper">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="600" height="600"></canvas>
+      <div class="center-dot">🌸</div>
+    </div>
+    <div class="controls">
+      <button id="spinBtn" class="btn-spin">🎯 QUAY CHỌN BẠN</button>
+      <button id="endBtn" class="btn-end" disabled>🔒 Kết thúc trò chơi</button>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    <div class="panel-header">
+      <h2>📋 Danh Sách Lớp (22 bạn)</h2>
+      <span id="remainCount" class="counter">Còn lại: 22/22</span>
+    </div>
+    <div id="lockNotice" class="lock-notice">
+      💡 Bạn có thể đổi tên 22 học sinh trước khi bấm <b>Quay chọn bạn</b>. Khi đã quay, danh sách người đã chọn và nút <b>Kết thúc trò chơi</b> sẽ được khóa bảo vệ!
+    </div>
+    <div id="studentGrid" class="student-grid"></div>
+  </div>
+</div>
+
+<!-- Modal thông báo trúng thưởng -->
+<div id="winnerModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-emoji">🎉</div>
+    <h3>Xin mời bạn lên trả bài!</h3>
+    <div id="winnerName" class="winner-name">Học sinh 1</div>
+    <p>Tên của bạn đã được tự động đánh dấu và khóa khỏi vòng quay tiếp theo.</p>
+    <div class="modal-actions">
+      <button id="closeWinnerBtn" class="btn-primary">✨ Tiếp tục</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal khóa nút kết thúc trò chơi -->
+<div id="unlockModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-emoji">🔐</div>
+    <h3>Mở Khóa Kết Thúc Trò Chơi</h3>
+    <p>Nút kết thúc đang được khóa để tránh học sinh tự ý xóa lịch sử. Nhập mã PIN giáo viên để mở khóa và làm mới vòng quay (Mã mặc định: <b>1234</b>).</p>
+    <input type="password" id="pinInput" maxlength="8" placeholder="Nhập mã PIN...">
+    <div id="pinError" class="error-text"></div>
+    <div class="modal-actions">
+      <button id="cancelUnlockBtn" class="btn-cancel">Hủy</button>
+      <button id="confirmUnlockBtn" class="btn-primary">Xác nhận kết thúc</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TEACHER_PIN = "1234";
+  const TOTAL_STUDENTS = 22;
+  const COLORS = [
+    "#ff8fab", "#ffb3c6", "#a0c4ff", "#bdb2ff",
+    "#ffc6ff", "#ffd6a5", "#fdffb6", "#caffbf",
+    "#9bf6ff", "#ffadad", "#d8bbff", "#fbc4ab"
+  ];
+
+  let students = Array.from({ length: TOTAL_STUDENTS }, (_, i) => ({
+    id: i + 1,
+    name: `Học sinh ${i + 1}`,
+    called: false
+  }));
+
+  let gameStarted = false;
+  let isSpinning = false;
+  let currentAngle = 0;
+
+  const canvas = document.getElementById("wheel");
+  const ctx = canvas.getContext("2d");
+  const spinBtn = document.getElementById("spinBtn");
+  const endBtn = document.getElementById("endBtn");
+  const studentGrid = document.getElementById("studentGrid");
+  const remainCount = document.getElementById("remainCount");
+  const statusBadge = document.getElementById("statusBadge");
+  const lockNotice = document.getElementById("lockNotice");
+
+  const winnerModal = document.getElementById("winnerModal");
+  const winnerNameEl = document.getElementById("winnerName");
+  const closeWinnerBtn = document.getElementById("closeWinnerBtn");
+
+  const unlockModal = document.getElementById("unlockModal");
+  const pinInput = document.getElementById("pinInput");
+  const pinError = document.getElementById("pinError");
+  const cancelUnlockBtn = document.getElementById("cancelUnlockBtn");
+  const confirmUnlockBtn = document.getElementById("confirmUnlockBtn");
+
+  // Âm thanh đơn giản bằng Web Audio API (hoạt động offline)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTick() {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.045);
+  }
+
+  function playWinSound() {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.1);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime + idx * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.1 + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + idx * 0.1);
+      osc.stop(audioCtx.currentTime + idx * 0.1 + 0.36);
+    });
+  }
+
+  function getActiveStudents() {
+    return students.filter(s => !s.called);
+  }
+
+  function renderList() {
+    studentGrid.innerHTML = "";
+    const active = getActiveStudents();
+    remainCount.textContent = `Còn lại: ${active.length}/${TOTAL_STUDENTS}`;
+
+    if (gameStarted) {
+      statusBadge.textContent = "🔒 Đang trong lượt chơi — Đã khóa chỉnh sửa & kết thúc";
+      statusBadge.classList.add("locked");
+      endBtn.disabled = false;
+      endBtn.innerHTML = "🔒 Kết thúc trò chơi (Khóa PIN)";
+      lockNotice.innerHTML = "🔐 <b>Chế độ bảo vệ đang bật:</b> Không thể sửa tên hay xóa người đã gọi. Muốn kết thúc trò chơi phải nhập mã PIN giáo viên.";
+    } else {
+      statusBadge.textContent = "🔓 Chưa bắt đầu — Có thể chỉnh sửa tên";
+      statusBadge.classList.remove("locked");
+      endBtn.disabled = true;
+      endBtn.innerHTML = "🔒 Kết thúc trò chơi";
+      lockNotice.innerHTML = "💡 Bạn có thể đổi tên 22 học sinh trước khi bấm <b>Quay chọn bạn</b>. Khi đã quay, danh sách và nút <b>Kết thúc trò chơi</b> sẽ được khóa bảo vệ!";
+    }
+
+    students.forEach((s, index) => {
+      const item = document.createElement("div");
+      item.className = "student-item" + (s.called ? " called" : "");
+
+      const num = document.createElement("span");
+      num.className = "student-num";
+      num.textContent = `${index + 1}.`;
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = s.name;
+      input.disabled = gameStarted || isSpinning;
+      input.addEventListener("input", (e) => {
+        if (!gameStarted) {
+          s.name = e.target.value.trim() || `Học sinh ${index + 1}`;
+          drawWheel();
+        }
+      });
+
+      item.appendChild(num);
+      item.appendChild(input);
+
+      if (s.called) {
+        const tag = document.createElement("span");
+        tag.className = "called-tag";
+        tag.textContent = "Đã gọi";
+        item.appendChild(tag);
+      }
+
+      studentGrid.appendChild(item);
+    });
+
+    spinBtn.disabled = isSpinning || active.length === 0;
+    if (active.length === 0) {
+      spinBtn.textContent = "✅ Đã gọi hết cả lớp!";
+    } else {
+      spinBtn.textContent = "🎯 QUAY CHỌN BẠN";
+    }
+  }
+
+  function drawWheel() {
+    const active = getActiveStudents();
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const radius = cx - 10;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (active.length === 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fill();
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Đã hoàn thành 22/22 bạn!", cx, cy);
+      return;
+    }
+
+    const arc = (Math.PI * 2) / active.length;
+
+    active.forEach((student, i) => {
+      const startAngle = currentAngle + i * arc;
+      const endAngle = startAngle + arc;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, startAngle, endAngle);
+      ctx.closePath();
+      ctx.fillStyle = COLORS[i % COLORS.length];
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(startAngle + arc / 2);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#2d2438";
+      ctx.font = active.length > 15 ? "bold 18px sans-serif" : "bold 21px sans-serif";
+      const displayName = student.name.length > 16 ? student.name.slice(0, 15) + "…" : student.name;
+      ctx.fillText(displayName, radius - 26, 7);
+      ctx.restore();
+    });
+  }
+
+  function spin() {
+    const active = getActiveStudents();
+    if (isSpinning || active.length === 0) return;
+
+    if (!gameStarted) {
+      gameStarted = true;
+    }
+    isSpinning = true;
+    renderList();
+
+    const spinDuration = 4200;
+    const extraSpins = (5 + Math.random() * 4) * Math.PI * 2;
+    const startAngle = currentAngle;
+    const targetAngle = startAngle + extraSpins;
+    const startTime = performance.now();
+    const arc = (Math.PI * 2) / active.length;
+    let lastSliceIndex = -1;
+
+    function animate(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / spinDuration, 1);
+      const easeOut = 1 - Math.pow(1 - progress, 4);
+
+      currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+      drawWheel();
+
+      // Tính góc kim chỉ ở đỉnh (12 giờ = -PI/2)
+      const normalized = (((-Math.PI / 2 - currentAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const currentSlice = Math.floor(normalized / arc);
+      if (currentSlice !== lastSliceIndex) {
+        playTick();
+        lastSliceIndex = currentSlice;
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        isSpinning = false;
+        const winner = active[currentSlice];
+        winner.called = true;
+        playWinSound();
+        launchConfetti();
+        winnerNameEl.textContent = winner.name;
+        winnerModal.classList.add("active");
+        renderList();
+        drawWheel();
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  closeWinnerBtn.addEventListener("click", () => {
+    winnerModal.classList.remove("active");
+  });
+
+  // Mở modal yêu cầu mã PIN khi bấm nút Kết thúc trò chơi
+  endBtn.addEventListener("click", () => {
+    if (!gameStarted || isSpinning) return;
+    pinInput.value = "";
+    pinError.textContent = "";
+    unlockModal.classList.add("active");
+    setTimeout(() => pinInput.focus(), 100);
+  });
+
+  cancelUnlockBtn.addEventListener("click", () => {
+    unlockModal.classList.remove("active");
+  });
+
+  function tryUnlockAndReset() {
+    if (pinInput.value === TEACHER_PIN) {
+      gameStarted = false;
+      students.forEach(s => s.called = false);
+      currentAngle = 0;
+      unlockModal.classList.remove("active");
+      renderList();
+      drawWheel();
+    } else {
+      pinError.textContent = "❌ Sai mã PIN giáo viên! Không thể kết thúc.";
+      pinInput.value = "";
+      pinInput.focus();
+    }
+  }
+
+  confirmUnlockBtn.addEventListener("click", tryUnlockAndReset);
+  pinInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") tryUnlockAndReset();
+  });
+
+  spinBtn.addEventListener("click", spin);
+
+  // Hiệu ứng pháo giấy
+  function launchConfetti() {
+    const cCanvas = document.getElementById("confetti");
+    const cCtx = cCanvas.getContext("2d");
+    cCanvas.width = window.innerWidth;
+    cCanvas.height = window.innerHeight;
+    const pieces = Array.from({ length: 80 }, () => ({
+      x: Math.random() * cCanvas.width,
+      y: -20 - Math.random() * 100,
+      r: 5 + Math.random() * 6,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      vy: 3 + Math.random() * 4,
+      vx: -2 + Math.random() * 4,
+      rot: Math.random() * 360
+    }));
+    let frames = 0;
+    function step() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      pieces.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += 5;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+        cCtx.restore();
+      });
+      frames++;
+      if (frames < 110) requestAnimationFrame(step);
+      else cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    }
+    requestAnimationFrame(step);
+  }
+
+  renderList();
+  drawWheel();
+</script>
+</body>
+</html>
